@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎣 deanlee1113 — 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100%;background:#0d1117;color:#e7e9ea;font-family:-apple-system,"system-ui","Segoe UI",Roboto,sans-serif}
+
+/* ── 로그인 ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh}
+#login-box{background:#16181c;border:1px solid #2f3336;border-radius:16px;padding:36px 32px;width:320px;display:flex;flex-direction:column;gap:14px}
+#login-box h2{font-size:18px;font-weight:800;text-align:center}
+#login-box p{font-size:12px;color:#536471;text-align:center}
+#pw-input{background:#0d1117;border:1px solid #2f3336;border-radius:8px;color:#e7e9ea;padding:10px 14px;font-size:14px;outline:none;width:100%}
+#pw-input:focus{border-color:#1d9bf0}
+#login-btn{background:#1d9bf0;border:none;border-radius:8px;color:#fff;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
+#login-btn:hover{background:#1a8cd8}
+#login-err{font-size:12px;color:#f4212e;text-align:center;display:none}
+
+/* ── 레이아웃 ── */
+#app{display:none}
+#top-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,17,23,0.96);backdrop-filter:blur(12px);
+  border-bottom:1px solid #2f3336;
+  display:flex;align-items:center;padding:0 24px;height:52px;gap:12px;
+}
+#top-bar h1{font-size:16px;font-weight:800;flex-shrink:0}
+#top-bar h1 span{color:#1d9bf0}
+.nav-tab{
+  padding:0 14px;height:52px;border:none;background:none;
+  color:#536471;font-size:13px;font-weight:600;cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .18s;white-space:nowrap;
+}
+.nav-tab:hover{color:#e7e9ea}
+.nav-tab.active{color:#1d9bf0;border-bottom-color:#1d9bf0}
+#top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.act-btn{background:#16181c;border:1px solid #2f3336;border-radius:20px;color:#536471;padding:4px 12px;font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.act-btn:hover,.act-btn.active{border-color:#1d9bf0;color:#1d9bf0}
+#last-updated{font-size:11px;color:#536471}
+
+/* ── 페이지 ── */
+.page{display:none;padding:28px 24px;max-width:1100px;margin:0 auto}
+.page.active{display:block}
+
+/* ── 프로젝트 카드 그리드 ── */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:28px}
+.proj-card{
+  background:#16181c;border:1px solid #2f3336;border-radius:14px;
+  padding:20px;display:flex;flex-direction:column;gap:12px;
+  transition:border-color .18s,transform .15s;cursor:default;
+}
+.proj-card:hover{border-color:#3f4a56;transform:translateY(-1px)}
+.proj-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.proj-icon{font-size:28px;line-height:1;flex-shrink:0}
+.proj-status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.status-live{background:rgba(74,222,128,.15);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
+.status-dev{background:rgba(251,191,36,.12);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
+.status-pause{background:rgba(83,100,113,.15);color:#536471;border:1px solid #2f3336}
+.proj-name{font-size:16px;font-weight:800;color:#fff}
+.proj-desc{font-size:12px;color:#9ca3af;line-height:1.6}
+.proj-stats{display:flex;gap:16px}
+.pstat{display:flex;flex-direction:column;gap:2px}
+.pstat-val{font-size:18px;font-weight:800;color:#fff}
+.pstat-val.blue{color:#38bdf8}
+.pstat-val.yellow{color:#fbbf24}
+.pstat-val.gray{color:#536471;font-size:14px}
+.pstat-label{font-size:10px;color:#536471}
+.proj-links{display:flex;gap:8px;margin-top:2px}
+.proj-link{
+  font-size:11px;padding:4px 10px;border-radius:6px;text-decoration:none;
+  background:#0d1117;border:1px solid #2f3336;color:#9ca3af;
+  transition:all .15s;display:flex;align-items:center;gap:4px;
+}
+.proj-link:hover{border-color:#1d9bf0;color:#1d9bf0}
+.proj-link.primary{background:rgba(29,155,240,.1);border-color:#1d9bf0;color:#1d9bf0}
+
+/* ── 합산 카드 ── */
+.summary-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+.scard{background:#16181c;border:1px solid #2f3336;border-radius:12px;padding:16px 18px}
+.scard-label{font-size:11px;color:#536471;margin-bottom:5px}
+.scard-val{font-size:24px;font-weight:800;color:#fff}
+.scard-val.green{color:#4ade80}
+.scard-val.blue{color:#38bdf8}
+.scard-sub{font-size:11px;color:#536471;margin-top:4px}
+
+/* ── 차트 ── */
+.chart-box{background:#16181c;border:1px solid #2f3336;border-radius:12px;padding:20px;margin-bottom:18px}
+.chart-box h3{font-size:12px;font-weight:700;color:#536471;margin-bottom:14px;letter-spacing:.4px;text-transform:uppercase}
+.chart-wrap{position:relative;height:220px}
+
+/* ── 상세 통계 탭 ── */
+.stat-tabs{display:flex;gap:0;border-bottom:1px solid #2f3336;margin-bottom:20px}
+.stat-tab{padding:8px 16px;border:none;background:none;color:#536471;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.stat-tab.active{color:#1d9bf0;border-bottom-color:#1d9bf0}
+.stat-panel{display:none}.stat-panel.active{display:block}
+
+/* 카드 그리드 (통계용) */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#16181c;border:1px solid #2f3336;border-radius:10px;padding:16px 18px}
+.card-label{font-size:10px;color:#536471;margin-bottom:5px;letter-spacing:.3px}
+.card-value{font-size:22px;font-weight:800;color:#fff;line-height:1}
+.card-value.blue{color:#38bdf8}.card-value.yellow{color:#fbbf24}.card-value.green{color:#4ade80}
+.card-sub{font-size:11px;color:#536471;margin-top:4px}
+
+/* 테이블 */
+.table-box{background:#16181c;border:1px solid #2f3336;border-radius:12px;padding:18px;overflow-x:auto}
+.table-box h3{font-size:11px;font-weight:700;color:#536471;margin-bottom:12px;letter-spacing:.4px;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:6px 10px;color:#536471;font-weight:600;border-bottom:1px solid #2f3336;font-size:11px}
+td{padding:7px 10px;border-bottom:1px solid #1a1d20;color:#e7e9ea}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.up{background:rgba(74,222,128,.13);color:#4ade80;border-radius:4px;padding:1px 6px;font-size:10px}
+.dn{background:rgba(244,33,46,.11);color:#f4212e;border-radius:4px;padding:1px 6px;font-size:10px}
+.eq{background:rgba(83,100,113,.15);color:#536471;border-radius:4px;padding:1px 6px;font-size:10px}
+
+/* 로딩 */
+.spin{width:20px;height:20px;border:2px solid #2f3336;border-top-color:#1d9bf0;border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#stats-loading{color:#536471;font-size:13px;padding:40px;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<div id="login-screen">
+  <div id="login-box">
+    <h2>🎣 deanlee 대시보드</h2>
+    <p>관리자 비밀번호를 입력하세요</p>
+    <input id="pw-input" type="password" placeholder="비밀번호" autocomplete="current-password">
+    <button id="login-btn">로그인</button>
+    <div id="login-err">비밀번호가 틀렸어요</div>
+  </div>
+</div>
+
+<!-- 앱 -->
+<div id="app">
+  <div id="top-bar">
+    <h1>🎣 <span>deanlee</span></h1>
+    <button class="nav-tab active" data-page="overview">프로젝트 현황</button>
+    <button class="nav-tab" data-page="stats">방문자 통계</button>
+    <div id="top-right">
+      <button class="act-btn" id="refresh-btn">↻ 새로고침</button>
+      <span id="last-updated"></span>
+    </div>
+  </div>
+
+  <!-- ── 프로젝트 현황 페이지 ── -->
+  <div class="page active" id="page-overview">
+
+    <div class="summary-cards" id="summary-cards">
+      <div class="scard"><div class="scard-label">전체 프로젝트</div><div class="scard-val blue">5</div><div class="scard-sub">운영 3 · 개발중 2</div></div>
+      <div class="scard"><div class="scard-label">오늘 전체 방문자</div><div class="scard-val green" id="sum-today">—</div><div class="scard-sub">전 프로젝트 합산</div></div>
+      <div class="scard"><div class="scard-label">이번 달 합산</div><div class="scard-val" id="sum-month">—</div><div class="scard-sub" id="sum-month-sub"></div></div>
+      <div class="scard"><div class="scard-label">누적 총 방문자</div><div class="scard-val" id="sum-total">—</div><div class="scard-sub">측정 시작 이후</div></div>
+    </div>
+
+    <div class="proj-grid">
+
+      <!-- fishing-cam -->
+      <div class="proj-card">
+        <div class="proj-card-head">
+          <span class="proj-icon">🎣</span>
+          <span class="proj-status status-live">● LIVE</span>
+        </div>
+        <div>
+          <div class="proj-name">전국 낚시캠</div>
+          <div class="proj-desc">홍수통제소·용인시·해양수산부 전국 실시간 CCTV 지도. 338개 민물 + 38개 해수욕장 카메라</div>
+        </div>
+        <div class="proj-stats">
+          <div class="pstat"><div class="pstat-val blue" id="ov-cc-today">—</div><div class="pstat-label">오늘</div></div>
+          <div class="pstat"><div class="pstat-val" id="ov-cc-month">—</div><div class="pstat-label">이번 달</div></div>
+          <div class="pstat"><div class="pstat-val" id="ov-cc-total">—</div><div class="pstat-label">누적</div></div>
+        </div>
+        <div class="proj-links">
+          <a class="proj-link primary" href="https://deanlee1113.github.io/fishing-cam/" target="_blank">🌐 사이트</a>
+          <a class="proj-link" href="https://github.com/deanlee1113/fishing-cam" target="_blank">⑂ GitHub</a>
+        </div>
+      </div>
+
+      <!-- lucky-nakmat (출조운세) -->
+      <div class="proj-card">
+        <div class="proj-card-head">
+          <span class="proj-icon">🔮</span>
+          <span class="proj-status status-live">● LIVE</span>
+        </div>
+        <div>
+          <div class="proj-name">낚시 출조운세</div>
+          <div class="proj-desc">자미두수 기반 낚시 출조 운세 서비스. 생년월일과 출조 날짜를 입력하면 운세 분석</div>
+        </div>
+        <div class="proj-stats">
+          <div class="pstat"><div class="pstat-val yellow" id="ov-ft-today">—</div><div class="pstat-label">오늘</div></div>
+          <div class="pstat"><div class="pstat-val" id="ov-ft-month">—</div><div class="pstat-label">이번 달</div></div>
+          <div class="pstat"><div class="pstat-val" id="ov-ft-total">—</div><div class="pstat-label">누적</div></div>
+        </div>
+        <div class="proj-links">
+          <a class="proj-link primary" href="https://deanlee1113.github.io/lucky-nakmat/" target="_blank">🌐 사이트</a>
+          <a class="proj-link" href="https://github.com/deanlee1113/lucky-nakmat" target="_blank">⑂ GitHub</a>
+        </div>
+      </div>
+
+      <!-- lucky-fishing -->
+      <div class="proj-card">
+        <div class="proj-card-head">
+          <span class="proj-icon">🐟</span>
+          <span class="proj-status status-live">● LIVE</span>
+        </div>
+        <div>
+          <div class="proj-name">lucky-fishing</div>
+          <div class="proj-desc">낚시 관련 서비스</div>
+        </div>
+        <div class="proj-stats">
+          <div class="pstat"><div class="pstat-val gray">추적 없음</div><div class="pstat-label">방문자 미설치</div></div>
+        </div>
+        <div class="proj-links">
+          <a class="proj-link primary" href="https://deanlee1113.github.io/lucky-fishing/" target="_blank">🌐 사이트</a>
+          <a class="proj-link" href="https://github.com/deanlee1113/lucky-fishing" target="_blank">⑂ GitHub</a>
+        </div>
+      </div>
+
+      <!-- fishing-blog-assistant -->
+      <div class="proj-card">
+        <div class="proj-card-head">
+          <span class="proj-icon">✍️</span>
+          <span class="proj-status status-dev">◐ 개발중</span>
+        </div>
+        <div>
+          <div class="proj-name">fishing-blog-assistant</div>
+          <div class="proj-desc">낚시 블로그 작성 보조 도구</div>
+        </div>
+        <div class="proj-stats">
+          <div class="pstat"><div class="pstat-val gray">추적 없음</div><div class="pstat-label">방문자 미설치</div></div>
+        </div>
+        <div class="proj-links">
+          <a class="proj-link" href="https://github.com/deanlee1113/fishing-blog-assistant" target="_blank">⑂ GitHub</a>
+        </div>
+      </div>
+
+      <!-- fishing-pick -->
+      <div class="proj-card">
+        <div class="proj-card-head">
+          <span class="proj-icon">📍</span>
+          <span class="proj-status status-dev">◐ 개발중</span>
+        </div>
+        <div>
+          <div class="proj-name">fishing-pick</div>
+          <div class="proj-desc">낚시 포인트 추천 서비스</div>
+        </div>
+        <div class="proj-stats">
+          <div class="pstat"><div class="pstat-val gray">추적 없음</div><div class="pstat-label">방문자 미설치</div></div>
+        </div>
+        <div class="proj-links">
+          <a class="proj-link" href="https://github.com/deanlee1113/fishing-pick" target="_blank">⑂ GitHub</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── 방문자 통계 페이지 ── -->
+  <div class="page" id="page-stats">
+    <div id="stats-loading"><span class="spin"></span>데이터 불러오는 중...</div>
+    <div id="stats-content" style="display:none">
+
+      <!-- 사이트 탭 -->
+      <div class="stat-tabs">
+        <button class="stat-tab active" data-stat="cc">🎣 낚시캠</button>
+        <button class="stat-tab" data-stat="ft">🔮 출조운세</button>
+        <button class="stat-tab" data-stat="combined">📊 합산 비교</button>
+      </div>
+
+      <!-- 낚시캠 -->
+      <div class="stat-panel active" id="stat-cc">
+        <div class="cards">
+          <div class="card"><div class="card-label">오늘</div><div class="card-value blue" id="cc-today">—</div><div class="card-sub" id="cc-today-sub"></div></div>
+          <div class="card"><div class="card-label">어제</div><div class="card-value" id="cc-yest">—</div><div class="card-sub" id="cc-yest-date"></div></div>
+          <div class="card"><div class="card-label">이번 주</div><div class="card-value" id="cc-week">—</div><div class="card-sub" id="cc-week-sub"></div></div>
+          <div class="card"><div class="card-label">이번 달</div><div class="card-value" id="cc-month">—</div><div class="card-sub" id="cc-month-sub"></div></div>
+          <div class="card"><div class="card-label">일평균</div><div class="card-value" id="cc-avg">—</div><div class="card-sub" id="cc-avg-sub"></div></div>
+          <div class="card"><div class="card-label">역대 최다</div><div class="card-value" id="cc-peak">—</div><div class="card-sub" id="cc-peak-date"></div></div>
+          <div class="card"><div class="card-label">재방문율</div><div class="card-value green" id="cc-revisit">—</div><div class="card-sub">2회↑ 기기 비율</div></div>
+          <div class="card"><div class="card-label">고유 기기</div><div class="card-value" id="cc-devices">—</div><div class="card-sub" id="cc-devices-sub"></div></div>
+        </div>
+        <div class="chart-box"><h3>일별 방문자 (30일)</h3><div class="chart-wrap"><canvas id="cc-chart"></canvas></div></div>
+        <div class="table-box"><h3>최근 14일</h3>
+          <table><thead><tr><th>날짜</th><th>요일</th><th>방문자</th><th>전일 대비</th></tr></thead>
+          <tbody id="cc-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 출조운세 -->
+      <div class="stat-panel" id="stat-ft">
+        <div class="cards">
+          <div class="card"><div class="card-label">오늘</div><div class="card-value yellow" id="ft-today">—</div><div class="card-sub" id="ft-today-sub"></div></div>
+          <div class="card"><div class="card-label">어제</div><div class="card-value" id="ft-yest">—</div><div class="card-sub" id="ft-yest-date"></div></div>
+          <div class="card"><div class="card-label">이번 주</div><div class="card-value" id="ft-week">—</div><div class="card-sub" id="ft-week-sub"></div></div>
+          <div class="card"><div class="card-label">이번 달</div><div class="card-value" id="ft-month">—</div><div class="card-sub" id="ft-month-sub"></div></div>
+          <div class="card"><div class="card-label">일평균</div><div class="card-value" id="ft-avg">—</div><div class="card-sub" id="ft-avg-sub"></div></div>
+          <div class="card"><div class="card-label">역대 최다</div><div class="card-value" id="ft-peak">—</div><div class="card-sub" id="ft-peak-date"></div></div>
+          <div class="card"><div class="card-label">재방문율</div><div class="card-value green" id="ft-revisit">—</div><div class="card-sub">2회↑ 기기 비율</div></div>
+          <div class="card"><div class="card-label">고유 기기</div><div class="card-value" id="ft-devices">—</div><div class="card-sub" id="ft-devices-sub"></div></div>
+        </div>
+        <div class="chart-box"><h3>일별 방문자 (30일)</h3><div class="chart-wrap"><canvas id="ft-chart"></canvas></div></div>
+        <div class="table-box"><h3>최근 14일</h3>
+          <table><thead><tr><th>날짜</th><th>요일</th><th>방문자</th><th>전일 대비</th></tr></thead>
+          <tbody id="ft-table"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 합산 -->
+      <div class="stat-panel" id="stat-combined">
+        <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <div class="card"><div class="card-label">오늘 합산</div><div class="card-value green" id="cb-today">—</div><div class="card-sub">전 사이트</div></div>
+          <div class="card"><div class="card-label">이번 달 합산</div><div class="card-value green" id="cb-month">—</div><div class="card-sub" id="cb-month-sub"></div></div>
+          <div class="card"><div class="card-label">누적 합산</div><div class="card-value green" id="cb-total">—</div><div class="card-sub"></div></div>
+        </div>
+        <div class="chart-box"><h3>사이트별 방문자 비교 (30일)</h3><div class="chart-wrap"><canvas id="cb-chart"></canvas></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const ADMIN_PW = 'duql';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDhV9Fp7GkfBAgYAAG5zVnOdapDgzyjWAQ",
+  authDomain: "fishing-cam.firebaseapp.com",
+  databaseURL: "https://fishing-cam-default-rtdb.firebaseio.com",
+  projectId: "fishing-cam",
+  storageBucket: "fishing-cam.firebasestorage.app",
+  messagingSenderId: "864488079860",
+  appId: "1:864488079860:web:2d808ab89e64bb8b7b79a1"
+};
+
+// ── 로그인 ──
+const pwInput = document.getElementById('pw-input');
+document.getElementById('login-btn').addEventListener('click', tryLogin);
+pwInput.addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
+function tryLogin(){
+  if(pwInput.value === ADMIN_PW){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='block';
+    initApp();
+  } else {
+    document.getElementById('login-err').style.display='block';
+    pwInput.value=''; pwInput.focus();
+  }
+}
+
+// ── 탭 전환 ──
+document.querySelectorAll('.nav-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+  });
+});
+document.querySelectorAll('.stat-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.stat-tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.stat-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('stat-'+btn.dataset.stat).classList.add('active');
+  });
+});
+
+// ── 유틸 ──
+const DOW = ['일','월','화','수','목','금','토'];
+function kstToday(){ return new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10).replace(/-/g,''); }
+function dateRange(n){ const r=[]; for(let i=n-1;i>=0;i--) r.push(new Date(Date.now()+9*60*60*1000-i*86400000).toISOString().slice(0,10).replace(/-/g,'')); return r; }
+function fmt(s){ return `${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)}`; }
+function dow(s){ return DOW[new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`).getDay()]; }
+function dowIdx(s){ return new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`).getDay(); }
+function set(id,v){ const el=document.getElementById(id); if(el) el.textContent=v; }
+function diff(d){ return d===0?`<span class="eq">±0</span>`:d>0?`<span class="up">+${d}</span>`:`<span class="dn">${d}</span>`; }
+
+let charts={}, allCC={}, allFT={}, allSCC={}, allSFT={}, _db=null;
+
+// ── 통계 렌더 ──
+function renderSite(prefix, data, sessions, color){
+  const today=kstToday(), dates=dateRange(30), values=dates.map(d=>data[d]||0);
+  const ykey=dateRange(2)[0], yval=data[ykey]||0, todayV=data[today]||0;
+  const weekTotal=dateRange(7).reduce((a,d)=>a+(data[d]||0),0);
+  const lastWeekTotal=dateRange(14).slice(0,7).reduce((a,d)=>a+(data[d]||0),0);
+  const thisMonth=today.slice(0,6);
+  const monthTotal=Object.keys(data).filter(d=>d.startsWith(thisMonth)).reduce((a,d)=>a+(data[d]||0),0);
+  const lastMonth=(()=>{const y=+today.slice(0,4),m=+today.slice(4,6);return m===1?`${y-1}12`:`${y}${String(m-1).padStart(2,'0')}`;})();
+  const lastMonthTotal=Object.keys(data).filter(d=>d.startsWith(lastMonth)).reduce((a,d)=>a+(data[d]||0),0);
+  const valid=values.filter(v=>v>0), avg=valid.length?Math.round(valid.reduce((a,b)=>a+b,0)/valid.length):0;
+  let pk='',pv=0; Object.keys(data).forEach(d=>{ if((data[d]||0)>pv){pv=data[d];pk=d;} });
+  const total=Object.values(data).reduce((a,v)=>a+v,0);
+
+  set(`${prefix}-today`, todayV.toLocaleString());
+  set(`${prefix}-today-sub`, todayV-yval===0?'어제와 동일':(todayV>yval?`+${todayV-yval}명`:`${todayV-yval}명`));
+  set(`${prefix}-yest`, yval.toLocaleString());
+  set(`${prefix}-yest-date`, fmt(ykey));
+  set(`${prefix}-week`, weekTotal.toLocaleString());
+  set(`${prefix}-week-sub`, lastWeekTotal?`전주 ${lastWeekTotal.toLocaleString()}명 대비`:'' );
+  set(`${prefix}-month`, monthTotal.toLocaleString());
+  set(`${prefix}-month-sub`, lastMonthTotal?`전월 ${lastMonthTotal.toLocaleString()}명`:'');
+  set(`${prefix}-avg`, avg.toLocaleString()); set(`${prefix}-avg-sub`,`최근 30일 기준`);
+  set(`${prefix}-peak`, pv.toLocaleString()); set(`${prefix}-peak-date`, pk?fmt(pk):'—');
+
+  // 재방문
+  const devs=Object.values(sessions);
+  if(devs.length){
+    const ret=devs.filter(d=>d.visitCount>1).length;
+    set(`${prefix}-revisit`, Math.round(ret/devs.length*100)+'%');
+    set(`${prefix}-devices`, devs.length.toLocaleString());
+    set(`${prefix}-devices-sub`, `재방문 ${ret.toLocaleString()}기기`);
+  }
+
+  // 차트
+  if(charts[prefix]) charts[prefix].destroy();
+  charts[prefix]=new Chart(document.getElementById(`${prefix}-chart`).getContext('2d'),{
+    type:'bar',
+    data:{labels:dates.map(d=>`${d.slice(4,6)}/${d.slice(6,8)}`),datasets:[{label:'방문자',data:values,backgroundColor:dates.map(d=>d===today?color:color.replace('0.85','0.35')),borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y.toLocaleString()}명`}}},
+      scales:{x:{grid:{color:'#1a1d20'},ticks:{color:'#536471',font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:15}},y:{grid:{color:'#1a1d20'},ticks:{color:'#536471',callback:v=>v.toLocaleString()},beginAtZero:true}}}
+  });
+
+  // 테이블 (14일)
+  const tbody=document.getElementById(`${prefix}-table`); tbody.innerHTML='';
+  [...dateRange(14)].reverse().forEach((d,i,arr)=>{
+    const v=data[d]||0,prev=arr[i+1]!=null?(data[arr[i+1]]||0):null;
+    tbody.innerHTML+=`<tr${d===today?' style="background:rgba(29,155,240,0.05)"':''}><td>${fmt(d)}${d===today?' <span style="font-size:10px;color:#1d9bf0">오늘</span>':''}</td><td>${dow(d)}</td><td><strong>${v.toLocaleString()}</strong></td><td>${prev!==null?diff(v-prev):'—'}</td></tr>`;
+  });
+
+  return { todayV, monthTotal, total };
+}
+
+function renderAll(){
+  const today=kstToday(), dates=dateRange(30);
+  const resCC = renderSite('cc', allCC, allSCC, 'rgba(56,189,248,0.85)');
+  const resFT = renderSite('ft', allFT, allSFT, 'rgba(251,191,36,0.85)');
+
+  // 프로젝트 현황 카드 숫자
+  set('ov-cc-today', resCC.todayV.toLocaleString()); set('ov-cc-month', resCC.monthTotal.toLocaleString()); set('ov-cc-total', resCC.total.toLocaleString());
+  set('ov-ft-today', resFT.todayV.toLocaleString()); set('ov-ft-month', resFT.monthTotal.toLocaleString()); set('ov-ft-total', resFT.total.toLocaleString());
+
+  // 합산 요약
+  set('sum-today', (resCC.todayV+resFT.todayV).toLocaleString());
+  const thisMonth=today.slice(0,6);
+  const ccM=Object.keys(allCC).filter(d=>d.startsWith(thisMonth)).reduce((a,d)=>a+(allCC[d]||0),0);
+  const ftM=Object.keys(allFT).filter(d=>d.startsWith(thisMonth)).reduce((a,d)=>a+(allFT[d]||0),0);
+  set('sum-month', (ccM+ftM).toLocaleString());
+  set('sum-month-sub', `낚시캠 ${ccM.toLocaleString()} + 운세 ${ftM.toLocaleString()}`);
+  const totalAll=resCC.total+resFT.total;
+  set('sum-total', totalAll.toLocaleString());
+  set('cb-today', (resCC.todayV+resFT.todayV).toLocaleString());
+  set('cb-month', (ccM+ftM).toLocaleString());
+  set('cb-month-sub', `낚시캠 ${ccM.toLocaleString()} + 운세 ${ftM.toLocaleString()}`);
+  set('cb-total', totalAll.toLocaleString());
+
+  // 합산 차트
+  const ccV=dates.map(d=>allCC[d]||0), ftV=dates.map(d=>allFT[d]||0);
+  if(charts['cb']) charts['cb'].destroy();
+  charts['cb']=new Chart(document.getElementById('cb-chart').getContext('2d'),{
+    type:'bar',
+    data:{labels:dates.map(d=>`${d.slice(4,6)}/${d.slice(6,8)}`),datasets:[
+      {label:'낚시캠',data:ccV,backgroundColor:'rgba(56,189,248,0.7)',borderRadius:3,stack:'s'},
+      {label:'출조운세',data:ftV,backgroundColor:'rgba(251,191,36,0.7)',borderRadius:3,stack:'s'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9ca3af',font:{size:12}}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toLocaleString()}명`}}},
+      scales:{x:{grid:{color:'#1a1d20'},ticks:{color:'#536471',font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:15},stacked:true},
+              y:{grid:{color:'#1a1d20'},ticks:{color:'#536471',callback:v=>v.toLocaleString()},beginAtZero:true,stacked:true}}}
+  });
+
+  const now=new Date(Date.now()+9*60*60*1000);
+  set('last-updated', `KST ${now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 기준`);
+}
+
+async function loadData(){
+  const [a,b,c,d]=await Promise.all([
+    get(ref(_db,'visitors')), get(ref(_db,'visitors_fortune')),
+    get(ref(_db,'sessions')), get(ref(_db,'sessions_fortune'))
+  ]);
+  allCC=a.exists()?a.val():{};
+  allFT=b.exists()?b.val():{};
+  allSCC=c.exists()?c.val():{};
+  allSFT=d.exists()?d.val():{};
+}
+
+document.getElementById('refresh-btn').addEventListener('click', async ()=>{
+  const btn=document.getElementById('refresh-btn');
+  btn.textContent='↻ 로딩...'; btn.disabled=true;
+  await loadData(); renderAll();
+  btn.textContent='↻ 새로고침'; btn.disabled=false;
+});
+
+async function initApp(){
+  const fbApp=initializeApp(firebaseConfig);
+  _db=getDatabase(fbApp);
+  const auth=getAuth(fbApp);
+  await signInAnonymously(auth).catch(()=>{});
+  await loadData();
+  document.getElementById('stats-loading').style.display='none';
+  document.getElementById('stats-content').style.display='block';
+  renderAll();
+}
+</script>
+</body>
+</html>
